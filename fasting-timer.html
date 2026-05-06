@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>단식 타이머</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ede8;
+    --muted: #6b6b6b;
+    --accent: #c8f5a0;
+    --accent2: #8ee65a;
+    --danger: #f28b6e;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Noto Sans KR', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 2px;
+    margin-bottom: 4px;
+  }
+
+  .header-title {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .badge {
+    font-size: 10px;
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    transition: all 0.3s ease;
+  }
+
+  .badge.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(200,245,160,0.15);
+  }
+
+  .ring-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 200px;
+    height: 200px;
+  }
+
+  .ring-wrap svg {
+    transform: rotate(-90deg);
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .time-display {
+    font-family: var(--mono);
+    font-size: 34px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .pct-display {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .remain-display {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .goal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .goal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .goal-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .goal-val {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(200,245,160,0.4);
+  }
+
+  input[type=range]:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .preset-btn {
+    flex: 1;
+    padding: 5px 0;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .preset-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .preset-btn.selected {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,245,160,0.06);
+  }
+
+  .preset-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .main-btn {
+    width: 100%;
+    height: 50px;
+    border-radius: 14px;
+    border: none;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .main-btn.start {
+    background: var(--accent);
+    color: #0d0d0d;
+  }
+
+  .main-btn.start:hover {
+    background: var(--accent2);
+    box-shadow: 0 0 20px rgba(200,245,160,0.2);
+  }
+
+  .main-btn.stop {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+  }
+
+  .main-btn.stop:hover {
+    background: rgba(242,139,110,0.08);
+  }
+
+  .msg {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    padding: 0 2px;
+    min-height: 18px;
+    transition: color 0.3s;
+  }
+
+  .msg.success {
+    color: var(--accent);
+  }
+
+  .tick {
+    animation: tick 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes tick {
+    from { opacity: 1; }
+    to { opacity: 0.4; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <span class="header-title">FASTING TIMER</span>
+    <span class="badge" id="badge">STANDBY</span>
+  </div>
+
+  <div class="ring-card">
+    <div class="ring-wrap">
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="85" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="12"/>
+        <circle cx="100" cy="100" r="85" fill="none" stroke="#c8f5a0" stroke-width="12"
+          stroke-linecap="round"
+          stroke-dasharray="534"
+          stroke-dashoffset="534"
+          id="arc"
+          style="transition: stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1), stroke 0.5s;"/>
+      </svg>
+      <div class="ring-center">
+        <div class="time-display" id="elapsed">0h 00m</div>
+        <div class="pct-display" id="pct-label">0%</div>
+        <div class="remain-display" id="remain-label">목표 16h</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-label">START</div>
+        <div class="stat-val" id="start-time">--:--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">END</div>
+        <div class="stat-val" id="end-time">--:--</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="goal-card">
+    <div class="goal-header">
+      <span class="goal-label">GOAL</span>
+      <span class="goal-val" id="goal-val">16h</span>
+    </div>
+    <input type="range" id="goal-slider" min="1" max="72" step="1" value="16">
+    <div class="preset-row">
+      <button class="preset-btn selected" onclick="setGoal(12)" id="p12">12h</button>
+      <button class="preset-btn" onclick="setGoal(14)" id="p14">14h</button>
+      <button class="preset-btn selected" onclick="setGoal(16)" id="p16">16h</button>
+      <button class="preset-btn" onclick="setGoal(18)" id="p18">18h</button>
+      <button class="preset-btn" onclick="setGoal(24)" id="p24">24h</button>
+    </div>
+  </div>
+
+  <button class="main-btn start" id="main-btn" onclick="toggle()">▶ 단식 시작</button>
+  <div class="msg" id="msg">목표 시간을 설정하고 단식을 시작하세요.</div>
+</div>
+
+<script>
+let startTime = null, goalH = 16, timer = null;
+const circumference = 2 * Math.PI * 85;
+
+function fmt(ms) {
+  const totalMin = Math.floor(ms / 60000);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h + 'h ' + String(m).padStart(2,'0') + 'm';
+}
+
+function fmtTime(d) {
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function setGoal(h) {
+  if (startTime) return;
+  goalH = h;
+  document.getElementById('goal-slider').value = h;
+  document.getElementById('goal-val').textContent = h + 'h';
+  document.getElementById('remain-label').textContent = '목표 ' + h + 'h';
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+  const el = document.getElementById('p' + h);
+  if (el) el.classList.add('selected');
+}
+
+document.getElementById('goal-slider').addEventListener('input', function() {
+  goalH = parseInt(this.value);
+  document.getElementById('goal-val').textContent = goalH + 'h';
+  document.getElementById('remain-label').textContent = '목표 ' + goalH + 'h';
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+  const el = document.getElementById('p' + goalH);
+  if (el) el.classList.add('selected');
+});
+
+function update() {
+  if (!startTime) return;
+  const elapsed = Date.now() - startTime;
+  const goal = goalH * 3600000;
+  const pct = Math.min(elapsed / goal, 1);
+  const arc = document.getElementById('arc');
+  arc.style.strokeDashoffset = circumference * (1 - pct);
+  document.getElementById('elapsed').textContent = fmt(elapsed);
+  document.getElementById('pct-label').textContent = Math.floor(pct * 100) + '%';
+  const remain = goal - elapsed;
+  if (remain > 0) {
+    document.getElementById('remain-label').textContent = '남은 ' + fmt(remain);
+    document.getElementById('msg').textContent = '단식 중... 조금만 더 버텨요!';
+    document.getElementById('msg').classList.remove('success');
+  } else {
+    document.getElementById('remain-label').textContent = '목표 달성!';
+    const msg = document.getElementById('msg');
+    msg.textContent = '목표 달성! 정말 대단해요 🎉';
+    msg.classList.add('success');
+    arc.style.stroke = '#c8f5a0';
+  }
+}
+
+function toggle() {
+  const btn = document.getElementById('main-btn');
+  const badge = document.getElementById('badge');
+  if (!startTime) {
+    startTime = Date.now();
+    document.getElementById('goal-slider').disabled = true;
+    document.querySelectorAll('.preset-btn').forEach(b => b.disabled = true);
+    document.getElementById('start-time').textContent = fmtTime(new Date(startTime));
+    document.getElementById('end-time').textContent = fmtTime(new Date(startTime + goalH * 3600000));
+    btn.textContent = '■ 단식 종료';
+    btn.className = 'main-btn stop';
+    badge.textContent = 'FASTING';
+    badge.classList.add('active');
+    timer = setInterval(update, 1000);
+    update();
+  } else {
+    clearInterval(timer);
+    startTime = null;
+    const arc = document.getElementById('arc');
+    arc.style.strokeDashoffset = circumference;
+    arc.style.stroke = '#c8f5a0';
+    document.getElementById('elapsed').textContent = '0h 00m';
+    document.getElementById('pct-label').textContent = '0%';
+    document.getElementById('remain-label').textContent = '목표 ' + goalH + 'h';
+    document.getElementById('start-time').textContent = '--:--';
+    document.getElementById('end-time').textContent = '--:--';
+    document.getElementById('goal-slider').disabled = false;
+    document.querySelectorAll('.preset-btn').forEach(b => b.disabled = false);
+    btn.textContent = '▶ 단식 시작';
+    btn.className = 'main-btn start';
+    badge.textContent = 'STANDBY';
+    badge.classList.remove('active');
+    document.getElementById('msg').textContent = '목표 시간을 설정하고 단식을 시작하세요.';
+    document.getElementById('msg').classList.remove('success');
+  }
+}
+
+document.getElementById('arc').style.strokeDasharray = circumference;
+document.getElementById('arc').style.strokeDashoffset = circumference;
+setGoal(16);
+</script>
+</body>
+</html>
